@@ -1,0 +1,8 @@
+/**/**:
+  ros__parameters:
+    rate: # [Hz]
+      pub_api_diagnostics: 10.0
+
+    tf:
+      publish: false
+      inverted: false

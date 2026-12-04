@@ -1,0 +1,13 @@
+/**/**:
+  ros__parameters:
+    nmpc_controller:
+      # Must match control_input_mode in px4_api.yaml
+      nmpc_mode: "angular_rates_and_thrust" # individual_thrust or angular_rates_and_thrust
+      N: 20 # Horizon length
+      dt: 0.05 # Discrete step in horizon [s]
+
+      # State error weights: {W_position_xy, W_position_z, W_rotation_xy, W_rotation_z, W_speed, W_angular_speed}
+      Q: [40.0, 30.0, 0.3, 1.0, 0.3, 1.0]
+
+      # Control effort weight
+      R: 1.0

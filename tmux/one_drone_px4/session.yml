@@ -1,0 +1,59 @@
+name: real_uav_px4
+root: ./
+startup_window: tui
+pre_window: export UAV_NAME=${UAV_NAME:-uav1}; export UAV_TYPE=${UAV_TYPE:-x500}; export REAL_UAV=true
+windows:
+  - px4_communication:
+      layout: tiled
+      panes:
+        - ros2 launch laser_uav_deployment px4.launch.py serial_port:=/dev/fcu
+        - sleep 1; ros2 launch laser_uav_hw_api px4_api.launch.py api_file:=./configs/px4_api.yaml
+        - sleep 1; ros2 run laser_uav_deployment autostart.py
+  - sensors:
+      layout: tiled
+      panes:
+        - ros2 launch laser_uav_deployment sensors.launch.py sensors_start_file:=./configs/sensors.yaml
+  - fast_lio:
+      layout: even-horizontal
+      panes:
+        - ros2 launch laser_uav_imu_filter imu_filter.launch.py imu_filter_params_file:=./configs/imu_filter.yaml imu_data_united:=true topic_imu_in:=/$UAV_NAME/livox/imu topic_imu_out:=/$UAV_NAME/livox/imu/filtered
+        - sleep 5; ros2 launch laser_fast_lio_core fast_lio.launch.py fast_lio_config_file_path:=./configs/fast_lio.yaml topic_imu:=/$UAV_NAME/livox/imu/filtered topic_pcl:=/$UAV_NAME/livox/lidar
+  - estimation_manager:
+      layout: tiled
+      panes:
+        - sleep 1; ros2 launch laser_uav_managers estimation_manager.launch.py params_file:=./configs/estimation_manager.yaml uav_params_file:=./configs/uav.yaml
+  - control_manager:
+      layout: tiled
+      panes:
+        - sleep 1; ros2 launch laser_uav_managers control_manager.launch.py control_manager_file:=./configs/control_manager.yaml uav_parameters_file:=./configs/uav.yaml nmpc_controller_file:=./configs/nmpc_controller.yaml
+        - 'history -s ros2 service call /$UAV_NAME/control_manager/takeoff std_srvs/srv/Trigger {}'
+        - 'history -s ros2 service call /$UAV_NAME/control_manager/land std_srvs/srv/Trigger {}'
+  - planning_manager:
+      layout: tiled
+      panes:
+        - sleep 1; ros2 launch laser_uav_managers planning_manager.launch.py planning_manager_file:=./configs/planning_manager.yaml control_manager_file:=./configs/control_manager.yaml uav_parameters_file:=./configs/uav.yaml
+  - tui:
+      layout: even-horizontal
+      panes:
+        - sleep 2; ros2 run laser_uav_tui tui --config ./configs/topics.yaml
+  - commands:
+      layout: tiled
+      panes:
+        - 'history -s ros2 topic pub -1 /$UAV_NAME/planning_manager/goto laser_msgs/msg/PoseWithHeading "{position: {x: 0.0, y: 0.0, z: 1.5}, heading: 0.0}"'
+        - 'history -s ros2 topic pub -1 /$UAV_NAME/planning_manager/goto_relative laser_msgs/msg/PoseWithHeading "{position: {x: 1.0, y: 0.0, z: 0.0}, heading: 0.0}"'
+        - 'history -s ros2 topic pub -1 /$UAV_NAME/planning_manager/trajectory_path laser_msgs/msg/TrajectoryPath "{stop_on_waypoints: true, speed: 1.0, waypoints: [
+          {position: {x: 0.0, y: 0.0, z: 1.5}, heading: 0.0},
+          {position: {x: 2.0, y: 0.0, z: 1.5}, heading: 0.0},
+          {position: {x: 2.0, y: 2.0, z: 1.5}, heading: 0.0},
+          {position: {x: 0.0, y: 2.0, z: 1.5}, heading: 0.0},
+          {position: {x: 0.0, y: 0.0, z: 1.5}, heading: 0.0}
+        ]}"'
+        - 'history -s ros2 service call /$UAV_NAME/planning_manager/cancel std_srvs/srv/Trigger {}'
+  - odometry:
+      layout: even-horizontal
+      panes:
+        - sleep 3; ros2 topic echo /$UAV_NAME/estimation_manager/estimation --no-arr
+  - rosbag_record:
+      layout: tiled
+      panes:
+        - 'history -s ros2 bag record -o bag_real_px4_$(date +%Y%m%d_%H%M%S) /$UAV_NAME/control_manager/attitude_rates_thrust /$UAV_NAME/control_manager/motor_speed_reference /$UAV_NAME/control_manager/diagnostics /$UAV_NAME/estimation_manager/estimation /$UAV_NAME/hw_api/imu /$UAV_NAME/hw_api/diagnostics /$UAV_NAME/fmu/out/esc_status /$UAV_NAME/livox/lidar /$UAV_NAME/livox/imu /$UAV_NAME/livox/imu/filtered /$UAV_NAME/fast_lio/odometry_high_freq /tf /tf_static'
