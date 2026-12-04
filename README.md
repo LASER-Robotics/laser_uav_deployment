@@ -9,13 +9,13 @@
 | `scripts/computer_setup/` | Onboard Ubuntu setup scripts (hibernation, legacy network names, `systemd-networkd`/netplan, `ROS_DOMAIN_ID`, dual-boot clock). |
 | `scripts/pixhawk_setup/` | Generator for PX4 SD-card XRCE-DDS configuration (`generate_sdcard_config.sh`). |
 | `scripts/autostart.py` | ROS 2 node that automatically triggers takeoff on PX4 once preflight checks, estimation, arming and Offboard mode are confirmed. |
-| `miscellaneous/fcu_configs/` | Prebuilt LUS firmware binaries for PX4 and ArduPilot, plus the PX4 SD-card `etc/` output folder. |
+| `miscellaneous/fcu_configs/` | Prebuilt LUS firmware binaries (PX4 v1.17; ArduPilot TODO), plus the PX4 SD-card `etc/` output folder. |
 | `miscellaneous/netplan/` | Static Ethernet + Wi-Fi Netplan template (`01-netcfg.yaml`). |
 | `miscellaneous/udev_rules/` | USB-to-serial udev rule mapping the flight controller to `/dev/fcu`. |
 | `miscellaneous/motor_model/` | Thrust-curve fitting (`thrust_curve.py`), plotting (`model_to_graph.py`) and example measurement files. |
 | `config/` | Example sensor configuration (`example_sensor_config.yaml`). |
-| `launch/` | ROS 2 launch files for PX4 DDS (`px4.launch.py`), ArduPilot micro-ROS (`ap.launch.py`) and onboard sensors (`sensors.launch.py`). |
-| `tmux/` | Ready-to-adapt `tmuxinator` sessions for physical UAV flights (`one_drone_px4/`, `one_drone_ap/`). |
+| `launch/` | ROS 2 launch files for PX4 DDS (`px4.launch.py`), onboard sensors (`sensors.launch.py`) and ArduPilot (`ap.launch.py`, TODO). |
+| `tmux/` | Ready-to-adapt `tmuxinator` session for physical UAV flights (`one_drone_px4/`; ArduPilot TODO). |
 
 ## Prerequisites
 
@@ -116,7 +116,7 @@ Only needed if the computer dual-boots Windows and Ubuntu:
 
 ### Configure the `/dev/fcu` udev rule and serial permissions
 
-Both `px4.launch.py` and `ap.launch.py` default to `serial_port:=/dev/fcu`. Connect the USB-to-UART adapter wired to your flight controller and inspect its USB identifiers:
+`px4.launch.py` defaults to `serial_port:=/dev/fcu`. Connect the USB-to-UART adapter wired to your flight controller and inspect its USB identifiers:
 
 ```bash
 lsusb
@@ -151,18 +151,18 @@ Prebuilt firmware binaries are included under [miscellaneous/fcu_configs/firmwar
 
 | Autopilot | Board | File |
 | --- | --- | --- |
-| PX4 v1.15 (LUS) | Pixhawk 6C | `miscellaneous/fcu_configs/firmwares/px4_autopilot/px4_1_15_pixhawk6c_lus.px4` |
-| PX4 v1.15 (LUS) | MicoAir H743v2 | `miscellaneous/fcu_configs/firmwares/px4_autopilot/px4_1_15_micoair-h743v2_lus.px4` |
-| ArduPilot (LUS) | Pixhawk 6C | `miscellaneous/fcu_configs/firmwares/ardupilot/ap_pixhawk6c_lus.apj` |
+| PX4 v1.17 (LUS) | Pixhawk 6C | `miscellaneous/fcu_configs/firmwares/px4_autopilot/px4_1_17_pixhawk6c_lus.px4` |
+| PX4 v1.17 (LUS) | MicoAir H743v2 | `miscellaneous/fcu_configs/firmwares/px4_autopilot/px4_1_17_micoair-h743v2_lus.px4` |
+| ArduPilot (LUS) | TODO | TODO |
 
-Flash the appropriate file as a custom firmware image in QGroundControl (PX4 or ArduPilot) or Mission Planner (ArduPilot).
+Flash the appropriate PX4 v1.17 `.px4` file as a custom firmware image in QGroundControl (matching `px4_msgs` `release/1.17` in `laser_uav_system`).
 
 After flashing, complete the standard flight-controller calibration before autonomous testing:
 
 - Select the airframe geometry and verify motor ordering and spin directions (propellers removed).
 - Calibrate gyroscope, accelerometer, level horizon, compass, and radio transmitter.
-- Map RC switches for arming, a safe manual takeover mode (Stabilized / Position / AltHold), and autonomous control (`Offboard` on PX4 or `GUIDED` on ArduPilot).
-- Configure ESC protocol (for PX4 with ESC telemetry, DShot bidirectional is enabled by the SD-card script below), battery voltage/failsafe thresholds, and safety switch behavior.
+- Map RC switches for arming, a safe manual takeover mode (Stabilized / Position / AltHold), and `Offboard` mode.
+- Configure ESC protocol (bidirectional DShot is enabled by the SD-card script below for ESC telemetry), battery voltage/failsafe thresholds, and safety switch behavior.
 
 ### PX4: generate SD-card XRCE-DDS configuration
 
@@ -199,18 +199,7 @@ Copy the generated `etc/` directory onto the root of the flight controller's mic
 
 ### ArduPilot: configure serial DDS
 
-`ap.launch.py` connects `micro_ros_agent` to the flight controller at `2000000` baud on `/dev/fcu`. On the ArduPilot controller, configure the wired UART (`SERIALx`) for DDS:
-
-- `DDS_ENABLE = 1`
-- `SERIALx_PROTOCOL = 45` (DDS XRCE)
-- `SERIALx_BAUD = 2000` (2,000,000 baud)
-- `DDS_DOMAIN_ID = <ROS_DOMAIN_ID>` (must match the onboard computer)
-
-Notes specific to `laser_uav_hw_api`'s ArduPilot interface (`ap_api.launch.py`):
-
-- Firmware topics use fixed `/ap/...` paths, so one ArduPilot vehicle per `ROS_DOMAIN_ID` is required.
-- `ap_api` consumes body-rate + normalized-thrust commands (`nmpc_mode: "angular_rates_and_thrust"`).
-- `ap_api` rejects ROS `/hw_api/arm` and `/hw_api/disarm` calls when `real_uav=true`; arm and switch to `GUIDED` mode via the RC transmitter.
+TODO.
 
 ---
 
@@ -305,15 +294,7 @@ ros2 launch laser_uav_deployment px4.launch.py serial_port:=/dev/fcu
 
 ### `ap.launch.py`
 
-Starts `micro_ros_agent serial -v4 -b 2000000 -D <serial_port>` if `micro_ros_agent` is not already running:
-
-```bash
-ros2 launch laser_uav_deployment ap.launch.py serial_port:=/dev/fcu
-```
-
-| Argument | Default | Description |
-| --- | --- | --- |
-| `serial_port` | `/dev/fcu` | Serial device connected to the ArduPilot flight controller. |
+TODO.
 
 ### `sensors.launch.py`
 
@@ -338,18 +319,16 @@ ros2 run laser_uav_deployment autostart.py
 
 The node subscribes to `/<UAV_NAME>/hw_api/diagnostics` and `/<UAV_NAME>/estimation_manager/estimation`. Once position estimation is received and diagnostics report `preflight_checks_passed`, `armed`, and `offboard_mode`, it calls `/<UAV_NAME>/control_manager/takeoff` once and exits.
 
-> **Note:** `autostart.py` is intended for **PX4** setups (`ap_api` does not populate `preflight_checks_passed`). On ArduPilot, trigger takeoff manually via `laser_uav_tui` or `ros2 service call /<UAV_NAME>/control_manager/takeoff std_srvs/srv/Trigger {}`.
-
 ---
 
 ## 6. Example real-UAV `tmux` sessions
 
-The [tmux/](tmux/) directory provides two complete, self-contained `tmuxinator` templates modeled on real LUS flight deployments:
+The [tmux/](tmux/) directory provides a self-contained `tmuxinator` template modeled on real LUS flight deployments:
 
 | Session | Target setup | Windows included |
 | --- | --- | --- |
-| [tmux/one_drone_px4/](tmux/one_drone_px4/) | PX4 + Livox Mid-360 + IMU filter + FAST-LIO + LUS managers | `px4_communication`, `sensors`, `fast_lio`, `estimation_manager`, `control_manager`, `planning_manager`, `tui`, `commands`, `odometry`, `rosbag_record` |
-| [tmux/one_drone_ap/](tmux/one_drone_ap/) | ArduPilot + FCU odometry (`hw_api/odometry`) + LUS managers | `ap_communication`, `estimation_manager`, `control_manager`, `planning_manager`, `tui`, `commands`, `odometry`, `rosbag_record` |
+| [tmux/one_drone_px4/](tmux/one_drone_px4/) | PX4 v1.17 + Livox Mid-360 + IMU filter + FAST-LIO + LUS managers | `px4_communication`, `sensors`, `fast_lio`, `estimation_manager`, `control_manager`, `planning_manager`, `tui`, `commands`, `odometry`, `rosbag_record` |
+| ArduPilot | TODO | TODO |
 
 ### Customize before flying
 
@@ -370,7 +349,7 @@ cd ~/laser_uav_system_ws/src/laser_uav_deployment/tmux/one_drone_px4
 ./start.sh
 ```
 
-(Or `tmux/one_drone_ap` for ArduPilot.) `start.sh` links `session.yml` to `.tmuxinator.yml` and starts the `tmux` session.
+`start.sh` links `session.yml` to `.tmuxinator.yml` and starts the `tmux` session.
 
 ---
 
@@ -378,12 +357,12 @@ cd ~/laser_uav_system_ws/src/laser_uav_deployment/tmux/one_drone_px4
 
 Always run the first verification on the bench **with propellers removed**:
 
-1. **FCU link**: Confirm `/dev/fcu` exists, `MicroXRCEAgent` or `micro_ros_agent` connects cleanly, and `/<UAV_NAME>/hw_api/diagnostics` and `/<UAV_NAME>/hw_api/imu` publish at the expected rates.
+1. **FCU link**: Confirm `/dev/fcu` exists, `MicroXRCEAgent` connects cleanly, and `/<UAV_NAME>/hw_api/diagnostics` and `/<UAV_NAME>/hw_api/imu` publish at the expected rates.
 2. **Sensors & TF**: Check `ros2 topic hz` on LiDAR/camera streams and verify the static TF tree (`<UAV_NAME>/fcu` -> `<UAV_NAME>/<sensor>/link`).
 3. **State estimation**: Move the UAV by hand and verify in the `odometry` or `tui` window that `/<UAV_NAME>/estimation_manager/estimation` responds smoothly with the right sign in X (forward), Y (left), Z (up), and yaw (CCW positive).
 4. **Control & planning readiness**: Confirm `estimation_manager`, `control_manager`, and `planning_manager` reach the `active` lifecycle state without timeouts or errors in `laser_uav_tui`.
-5. **Safety & logging**: Verify the RC manual takeover switch overrides Offboard/Guided immediately, enable `safe_area` in `control_manager.yaml` if flying in a bounded area, and start the prepared `ros2 bag record` command in the `rosbag_record` window before arming.
-6. **Takeoff and landing**: Arm the vehicle with the RC transmitter, switch to Offboard (PX4 — `autostart.py` triggers takeoff automatically) or Guided (ArduPilot — trigger takeoff from TUI or `control_manager` window), verify stable hover before sending `goto` / `trajectory_path` commands, and land via TUI or `control_manager/land`.
+5. **Safety & logging**: Verify the RC manual takeover switch overrides Offboard immediately, enable `safe_area` in `control_manager.yaml` if flying in a bounded area, and start the prepared `ros2 bag record` command in the `rosbag_record` window before arming.
+6. **Takeoff and landing**: Arm the vehicle with the RC transmitter, switch to Offboard (`autostart.py` triggers takeoff automatically), verify stable hover before sending `goto` / `trajectory_path` commands, and land via TUI or `control_manager/land`.
 
 ## License
 

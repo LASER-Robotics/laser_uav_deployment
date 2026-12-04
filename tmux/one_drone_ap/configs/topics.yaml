@@ -1,5 +1,0 @@
-# Update the namespace prefix (/uav1) to match your UAV_NAME
-topics:
-  - "/uav1/hw_api/odometry"
-  - "/uav1/hw_api/imu"
-  - "/uav1/control_manager/attitude_rates_thrust"
