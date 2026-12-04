@@ -1,0 +1,17 @@
+/**/**:
+  ros__parameters:
+    sensors:
+      # Transform format: [x, y, z, roll, pitch, yaw] from <UAV_NAME>/fcu to <UAV_NAME>/<name>/link
+      - name: "livox"
+        type: "livox"
+        transform: [0.0, 0.0, 0.05, 0.0, 0.0, 0.0]
+
+      # Uncomment to enable an Intel RealSense camera
+      # - name: "rs_down"
+      #   type: "realsense"
+      #   transform: [0.18, 0.0, 0.02, 0.0, 1.57, 0.0]
+
+      # Uncomment to enable an MRDVS LX camera
+      # - name: "s11_front"
+      #   type: "lx_camera"
+      #   transform: [0.08, 0.0, 0.0, 0.0, 0.0, 0.0]

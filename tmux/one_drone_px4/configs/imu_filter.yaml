@@ -1,0 +1,29 @@
+/**/**:
+  ros__parameters:
+    accelerometer:
+      iir_filter:
+        enable: true
+        # Butterworth low-pass, 1st order, 200 Hz sampling frequency, 10 Hz cutoff frequency
+        a: [1.0, -0.7265]
+        b: [0.1367, 0.1367]
+
+      notch_filter:
+        enable: false
+        sample_rate: 200 # [Hz]
+        frequencies: [60, 80] # [Hz]
+        bandwidth: 20 # [Hz]
+
+    gyro:
+      iir_filter:
+        enable: true
+        # Butterworth low-pass, 1st order, 200 Hz sampling frequency, 10 Hz cutoff frequency
+        a: [1.0, -0.7265]
+        b: [0.1367, 0.1367]
+
+      notch_filter:
+        enable: false
+        sample_rate: 200 # [Hz]
+        frequencies: [60, 80] # [Hz]
+        bandwidth: 20 # [Hz]
+
+    imu_data_united: true

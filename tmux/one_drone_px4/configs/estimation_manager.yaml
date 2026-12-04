@@ -1,0 +1,36 @@
+/**/**:
+  ros__parameters:
+    frequency: 100.0 # Hz
+    path:
+      max_poses: 5000
+
+    odometry_switch_distance_threshold: 0.5 # meters
+    odometry_switch_angle_threshold: 0.1 # radians
+    odometry_switch_velocity_linear_threshold: 0.2 # m/s
+    odometry_switch_velocity_angular_threshold: 0.2 # rad/s
+
+    # Use "fast_lio_odom" for Livox + FAST-LIO, or "px4_api_odom" for GNSS/EKF2 flight
+    initial_odometry_source: "fast_lio_odom"
+    odometry_source_names: ["fast_lio_odom", "px4_api_odom"]
+
+    estimation_verbosity: "INFO"
+    ekf_verbosity: "INFO"
+
+    px4_odom_tolerance: 0.05 # seconds
+    px4_odom_timeout: 0.5 # seconds
+    px4_odom_covariance: 0.5
+
+    openvins_odom_tolerance: 0.05 # seconds
+    openvins_odom_timeout: 0.5 # seconds
+    openvins_odom_covariance: 0.5
+
+    fast_lio_odom_tolerance: 0.05 # seconds
+    fast_lio_odom_timeout: 0.1 # seconds
+    fast_lio_odom_covariance: 0.5
+
+    garmin_tolerance: 0.10 # seconds
+    garmin_timeout: 0.5 # seconds
+    garmin_covariance: 0.5
+
+    control_tolerance: 0.015 # seconds
+    control_timeout: 0.5 # seconds
