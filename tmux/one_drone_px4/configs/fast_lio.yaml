@@ -31,13 +31,15 @@
       extrinsic_T: [0.0, 0.0, 0.0]
       extrinsic_R: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
 
+    # Keep visualization publishers disabled in flight to avoid periodic 1 Hz PointCloud2 serialization stalls.
+    # Set scan_publish_en: true only when RViz or SUPER/ROG-Map requires /cloud_registered.
     publish:
-      path_en: true
-      effect_map_en: true
-      map_en: true
-      scan_publish_en: true
-      dense_publish_en: true
-      scan_bodyframe_pub_en: true
+      path_en: false
+      effect_map_en: false
+      map_en: false
+      scan_publish_en: false
+      dense_publish_en: false
+      scan_bodyframe_pub_en: false
 
     pcd_save:
       pcd_save_en: false

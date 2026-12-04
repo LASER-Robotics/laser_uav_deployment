@@ -8,8 +8,8 @@
     takeoff:
       height: 1.5 # m
       speed: 1.0 # m/s
-      position_tolerance: 0.20 # m
-      mass_estimation_enabled: true # Refine vehicle mass estimate after takeoff
+      position_tolerance: 0.10 # m (keep <= 0.10 m when mass_estimation_enabled is true)
+      mass_estimation_enabled: true # Set false if physical mass in uav.yaml is already calibrated
 
     land:
       speed: 0.3                        # [m/s] Vertical descent speed
